@@ -19,7 +19,31 @@ function localDate(d){const x=new Date(d);return isNaN(x)?'':x.toLocaleDateStrin
 function showMessage(id,msg,ok=false){$(id).textContent=msg;$(id).style.color=ok?'#167342':'#a33333';}
 function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.tab-page').forEach(p=>p.classList.toggle('hidden',p.id!==name));}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
-$('login-form').addEventListener('submit',async e=>{e.preventDefault();showMessage('login-message','Signing in…',true);try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);}catch(err){showMessage('login-message',friendly(err));}});
+
+$('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  showMessage('login-message', 'Signing in…', true);
+
+  try {
+    await auth.signInWithEmailAndPassword(
+      $('email').value.trim(),
+      $('password').value
+    );
+  } catch (err) {
+    console.error('Firebase Login Diagnostic:', {
+      code: err.code,
+      message: err.message,
+      projectId: firebase.app().options.projectId,
+      authDomain: firebase.app().options.authDomain
+    });
+
+    showMessage(
+      'login-message',
+      'Firebase error: ' + err.code + ' — ' + err.message
+    );
+  }
+});
+
 $('reset-password').addEventListener('click',async()=>{const email=$('email').value.trim();if(!email)return showMessage('login-message','Enter your email address first.');try{await auth.sendPasswordResetEmail(email);showMessage('login-message','Password reset email sent. Check your inbox.',true);}catch(err){showMessage('login-message',friendly(err));}});
 $('logout').addEventListener('click',()=>auth.signOut());
 function friendly(e){const map={'auth/invalid-credential':'Email or password is incorrect.','auth/user-not-found':'No account exists for this email.','auth/too-many-requests':'Too many attempts. Try again later.','auth/network-request-failed':'Network error. Check your internet connection.'};return map[e.code]||e.message||'Something went wrong.';}
